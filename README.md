@@ -4,7 +4,15 @@
 
 **简体中文 · macOS 14 及以上 · Swift 6 · MIT**
 
-本项目基于 [Chime 4 Breakfast](https://github.com/onekapisch/chime-4-breakfast) 开发，与 OpenAI 没有隶属关系。目前提供源码构建方式。
+本项目基于 [Chime 4 Breakfast](https://github.com/onekapisch/chime-4-breakfast) 开发，与 OpenAI 没有隶属关系。
+
+## 下载安装
+
+**[下载 macOS 通用安装包（DMG）](https://github.com/Cc-Jump/CodeX-Status-macOS/releases/latest/download/CodeX-Status.dmg)** · [版本说明与 SHA-256 校验](https://github.com/Cc-Jump/CodeX-Status-macOS/releases/latest)
+
+支持 Apple 芯片和 Intel Mac。打开磁盘映像，将 CodeX Status 拖入「应用程序」，推出映像后从「应用程序」启动。
+
+> 1.2.6 使用临时签名，未经 Apple Developer ID 签名或公证。首次打开时，macOS 可能提示无法验证开发者。仅在确认来源可信、文件完整后，按 [Apple 官方指引](https://support.apple.com/zh-cn/102445) 在「系统设置 → 隐私与安全性」中选择「仍要打开」。
 
 ## 开始使用
 
@@ -36,7 +44,7 @@ open ".build/Build/Products/Release/CodeX Status.app"
 
 只运行一份 CodeX Status，避免重复提醒。长期使用时可先把应用移到「应用程序」再授权。默认使用本地临时签名，重新构建后系统可能要求再次授权。调试版名称为 CodeX Status Dev，偏好和授权独立。
 
-运行 `./scripts/check.sh` 可检查本地化、构建标识、自动测试和 Release 构建。可选的音频检查 `python3 scripts/check-custom-cues.py` 需要 NumPy 和 FFmpeg。运行 `./scripts/build-release.sh` 可生成磁盘映像。未经开发者签名和公证的映像仅供本机测试。
+运行 `./scripts/check.sh` 可检查本地化、构建标识、自动测试和 Release 构建。可选的音频检查 `python3 scripts/check-custom-cues.py` 需要 NumPy 和 FFmpeg。运行 `./scripts/build-release.sh` 可生成磁盘映像。默认使用临时签名。要使用 Developer ID 签名并提交 Apple 公证，请按脚本说明配置 `DEVELOPER_ID` 和 `NOTARY_PROFILE`。
 
 ## 支持范围和已知限制
 
