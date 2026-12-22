@@ -16,7 +16,7 @@ extension XCTestCase {
 /// Exercises the actual scrolling settings surface with isolated sample data.
 @MainActor
 final class PopoverSnapshotTests: XCTestCase {
-    func test_render_popover_snapshot() throws {
+    func test_render_popover_snapshot() async throws {
         let defaultsName = "Chime4BreakfastSnapshot-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: defaultsName)!
         defer { defaults.removePersistentDomain(forName: defaultsName) }
@@ -57,6 +57,11 @@ final class PopoverSnapshotTests: XCTestCase {
         let fixture = Data(#"{"rateLimits":{"primary":{"usedPercent":32,"resetsAt":2100000000}},"rateLimitResetCredits":{"availableCount":2}}"#.utf8)
         let store = QuotaStore(read: { fixture })
         store.refresh()
+        // The fixture is read off the main actor. Let its result arrive before
+        // SwiftUI performs its initial scroll-to-top and lays out the quota.
+        try await waitForSnapshot { !store.isLoading }
+        XCTAssertEqual(store.remainingText, "68%")
+
         let hosting = NSHostingView(rootView: MenuBarPopoverView(quotaStore: store)
             .environmentObject(state).environment(\.locale, L10n.locale)
             .environment(\.controlActiveState, .key))
@@ -67,9 +72,15 @@ final class PopoverSnapshotTests: XCTestCase {
         window.contentView = hosting
         window.layoutIfNeeded()
         defer { window.orderOut(nil) }
-        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-
-        XCTAssertEqual(store.remainingText, "68%")
+        try await waitForSnapshot {
+            window.layoutIfNeeded()
+            guard let scroll = self.scrollView(in: hosting),
+                  let document = scroll.documentView else { return false }
+            let viewport = scroll.contentView.bounds
+            let start = document.isFlipped ? NSMinY(document.bounds) : NSMaxY(document.bounds) - viewport.height
+            return viewport.height > 0 && document.bounds.height > viewport.height
+                && abs(viewport.minY - start) < 1
+        }
         try snapshot(hosting, name: "popover-snapshot")
         let scroll = try XCTUnwrap(scrollView(in: hosting))
         let document = try XCTUnwrap(scroll.documentView)
@@ -78,12 +89,31 @@ final class PopoverSnapshotTests: XCTestCase {
         let end = document.isFlipped ? NSMaxY(document.bounds) - top.height : NSMinY(document.bounds)
         scroll.contentView.scroll(to: NSPoint(x: 0, y: end))
         scroll.reflectScrolledClipView(scroll.contentView)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        try await waitForSnapshot {
+            window.layoutIfNeeded()
+            return abs(scroll.contentView.bounds.minY - end) < 1
+        }
         XCTAssertGreaterThan(abs(scroll.contentView.bounds.minY - top.minY), 10)
         try snapshot(hosting, name: "popover-sections")
     }
 
-    func testCachedQuotaRefreshPreservesCardHeight() throws {
+    /// Require two consecutive main-loop observations so an intermediate
+    /// layout cannot be mistaken for the finished snapshot on a slow runner.
+    private func waitForSnapshot(
+        file: StaticString = #filePath, line: UInt = #line, _ ready: () -> Bool
+    ) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        var previous = false
+        repeat {
+            try await Task.sleep(for: .milliseconds(30))
+            let current = ready()
+            if previous && current { return }
+            previous = current
+        } while ContinuousClock.now < deadline
+        XCTFail("Snapshot did not stabilize within five seconds", file: file, line: line)
+    }
+
+    func testCachedQuotaRefreshPreservesCardHeight() async throws {
         let reads = DispatchSemaphore(value: 0)
         reads.signal() // Let the first read populate the cache.
         let store = QuotaStore(read: {
@@ -93,13 +123,11 @@ final class PopoverSnapshotTests: XCTestCase {
         defer { reads.signal() }
         let hosting = NSHostingView(rootView: QuotaSection(store: store).frame(width: 360))
         store.refresh()
-        for _ in 0..<100 where store.reading == nil {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
-        }
+        try await waitForSnapshot { !store.isLoading }
         XCTAssertEqual(store.remainingText, "68%")
         let previous = hosting.fittingSize.height
         store.refresh()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        try await waitForSnapshot { store.isLoading }
         XCTAssertTrue(store.isLoading)
         XCTAssertEqual(hosting.fittingSize.height, previous, accuracy: 0.5)
     }
