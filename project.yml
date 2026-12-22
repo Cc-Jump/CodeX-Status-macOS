@@ -1,0 +1,83 @@
+name: Chime4Breakfast
+options:
+  createIntermediateGroups: true
+  developmentLanguage: zh-Hans
+configs:
+  Debug: debug
+  Release: release
+  Distribution: release
+settings:
+  base:
+    SWIFT_VERSION: 6.0
+    MACOSX_DEPLOYMENT_TARGET: 14.0
+schemes:
+  Chime4BreakfastApp:
+    build:
+      targets:
+        Chime4BreakfastApp: all
+        Chime4BreakfastTests: [test]
+    test:
+      targets:
+        - Chime4BreakfastTests
+targets:
+  Chime4BreakfastApp:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
+      Distribution: Config/Signing.xcconfig
+    sources:
+      - path: Sources/Chime4BreakfastApp
+    resources:
+      - path: Sources/Chime4BreakfastApp/Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.cc-jump.codex-status.dev
+        PRODUCT_NAME: CodeX Status Dev
+        PRODUCT_MODULE_NAME: Chime4BreakfastApp
+        EXECUTABLE_NAME: Chime4BreakfastApp
+        MARKETING_VERSION: 1.2.6
+        INFOPLIST_KEY_CFBundleDevelopmentRegion: zh-Hans
+        CURRENT_PROJECT_VERSION: 40
+        VERSIONING_SYSTEM: apple-generic
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: CodeX Status Dev
+        INFOPLIST_KEY_CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        INFOPLIST_KEY_CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        # This menu-bar-only app uses an AppKit status item with a
+        # stable autosave name so macOS does not restore it as a hidden scene.
+        INFOPLIST_KEY_LSUIElement: YES
+        DEFINES_MODULE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: io.github.cc-jump.codex-status
+          PRODUCT_NAME: CodeX Status
+          INFOPLIST_KEY_CFBundleDisplayName: CodeX Status
+          ENABLE_HARDENED_RUNTIME: YES
+        Distribution:
+          PRODUCT_BUNDLE_IDENTIFIER: io.github.cc-jump.codex-status
+          PRODUCT_NAME: CodeX Status
+          INFOPLIST_KEY_CFBundleDisplayName: CodeX Status
+          ENABLE_HARDENED_RUNTIME: YES
+  Chime4BreakfastTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Tests/Chime4BreakfastTests
+    dependencies:
+      - target: Chime4BreakfastApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: "$(TEST_HOST)"
+      configs:
+        Debug:
+          TEST_HOST: "$(BUILT_PRODUCTS_DIR)/CodeX Status Dev.app/Contents/MacOS/Chime4BreakfastApp"
+        Release:
+          TEST_HOST: "$(BUILT_PRODUCTS_DIR)/CodeX Status.app/Contents/MacOS/Chime4BreakfastApp"
+        Distribution:
+          TEST_HOST: "$(BUILT_PRODUCTS_DIR)/CodeX Status.app/Contents/MacOS/Chime4BreakfastApp"

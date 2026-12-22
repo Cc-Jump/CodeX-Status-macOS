@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: macOS build and tests
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Find an installed Xcode with macOS SDK 26 or newer
+        shell: bash
+        run: |
+          for developer in /Applications/Xcode.app/Contents/Developer /Applications/Xcode_*.app/Contents/Developer; do
+            [[ -d "$developer" ]] || continue
+            sdk="$(DEVELOPER_DIR="$developer" xcrun --sdk macosx --show-sdk-version 2>/dev/null || true)"
+            if [[ -n "$sdk" && "${sdk%%.*}" -ge 26 ]]; then
+              echo "DEVELOPER_DIR=$developer" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "No compatible Xcode installed on runner" >&2
+          exit 1
+
+      - name: Install XcodeGen
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+
+      - name: Check resources, identities, tests and Release app
+        run: ./scripts/check.sh
